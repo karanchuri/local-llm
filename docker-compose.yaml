@@ -1,0 +1,73 @@
+version: "3.8"
+
+services:
+
+  downloader:
+    image: ollama/ollama:latest
+    container_name: model_downloader
+    networks:
+      - internet
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./download.sh:/download.sh:ro
+    environment:
+      - EXTRA_MODELS=${EXTRA_MODELS:-} 
+    entrypoint: ["/bin/sh", "/download.sh"]
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama_core
+    networks:
+      - isolated
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_ORIGINS=*
+    depends_on:
+      downloader:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: ollama_webui
+    networks:
+      - isolated
+    volumes:
+      - webui_data:/app/backend/data
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - DO_NOT_TRACK=true
+      - RAG_EMBEDDING_ENGINE=ollama
+      - RAG_EMBEDDING_MODEL=nomic-embed-text
+      - ANONYMIZED_TELEMETRY=false
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: ollama_gateway
+    ports:
+      - "3000:3000"
+      - "11434:11434"
+    networks:
+      - isolated
+      - internet
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - webui
+      - ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_data:
+  webui_data:
+
+networks:
+  internet:
+    driver: bridge
+
+  isolated:
+    internal: true

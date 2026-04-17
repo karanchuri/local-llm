@@ -1,0 +1,38 @@
+name: Local Config
+version: 1.0.0
+schema: v1
+models:
+  - name: Local
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://localhost:11434
+
+  - name: Llama Chats
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://127.0.0.1:11434
+    roles: [chat, edit, apply]
+
+  - name: Autocomplete
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://127.0.0.1:11434
+    roles: [autocomplete]
+
+  - name: Embeddings
+    provider: ollama
+    model: nomic-embed-text
+    apiBase: http://127.0.0.1:11434
+    roles: [embed, rerank]
+
+  - name: Local Qwen Agent
+    provider: openai # <--- Changed this to openai
+    model: qwen2.5-coder:7b
+    apiBase: http://127.0.0.1:11434/v1 # <--- Added /v1 to the end
+
+contextProviders:
+  - name: codebase
+  - name: docs
+  - name: diff
+  - name: terminal
+  - name: folder
